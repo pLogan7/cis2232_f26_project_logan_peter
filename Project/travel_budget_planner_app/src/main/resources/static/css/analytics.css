@@ -1,0 +1,12 @@
+/* Trip Analytics page (final Project only). Charts are plain SVG, so no library is needed. */
+.chart { width: 100%; max-width: 760px; height: auto; display: block; }
+.chart-label { font-size: 12px; fill: #333333; dominant-baseline: middle; }
+.chart-value { font-size: 12px; font-weight: 600; fill: var(--theme-color-dark); dominant-baseline: middle; }
+.chart-card h3 { margin-bottom: 0.25rem; }
+.chart-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; }
+.pie-layout { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; }
+.pie { width: 260px; height: 260px; flex: 0 0 auto; }
+.legend { list-style: none; margin: 0; padding: 0; flex: 1 1 180px; }
+.legend li { margin: 0.35rem 0; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 0.4rem; vertical-align: -2px; }
+.stat .value.small { font-size: 0.95rem; }

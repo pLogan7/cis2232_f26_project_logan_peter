@@ -12,10 +12,10 @@
     </parent>
 
     <groupId>ca.hccis</groupId>
-    <artifactId>cis2232_travel_budget_planner</artifactId>
+    <artifactId>cis2232_travel_budget_planner_s1</artifactId>
     <version>1.0-SNAPSHOT</version>
-    <name>Travel Budget Planner</name>
-    <description>Web application to help users plan and estimate the total cost of a trip.</description>
+    <name>Travel Budget Planner - Sprint 1</name>
+    <description>Initial version: Spring Boot web app, teal theme, port 8080, database script.</description>
 
     <properties>
         <java.version>21</java.version>
@@ -23,40 +23,21 @@
     </properties>
 
     <dependencies>
-        <!-- Spring Boot Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
-
-        <!-- Thymeleaf -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
-
-        <!-- Spring Data JPA -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
-        </dependency>
-
-        <!-- MySQL Connector -->
-        <dependency>
-            <groupId>com.mysql</groupId>
-            <artifactId>mysql-connector-j</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-
-        <!-- Spring Boot DevTools -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
             <scope>runtime</scope>
             <optional>true</optional>
         </dependency>
-
-        <!-- Spring Boot Test -->
+        <!-- JUnit 5 + Mockito -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -72,5 +53,4 @@
             </plugin>
         </plugins>
     </build>
-
 </project>

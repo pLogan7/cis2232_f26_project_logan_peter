@@ -320,3 +320,14 @@ footer {
 .mt-2 { margin-top: 1rem; }
 .mb-1 { margin-bottom: 0.5rem; }
 .mb-2 { margin-bottom: 1rem; }
+
+/* ---- additions (inline delete form, stat boxes, insights page) ---- */
+.inline-form { display: inline; margin: 0; }
+button.btn { cursor: pointer; font-family: inherit; font-size: inherit; }
+.alert-warning { background: #fff8e1; border-left: 4px solid #f9a825; color: #5f4300; padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 4px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.stat { background: var(--theme-color-light); border-left: 4px solid var(--theme-color); padding: 0.75rem 1rem; border-radius: 4px; }
+.stat .label { font-size: 0.8rem; color: #555; text-transform: uppercase; letter-spacing: 0.04em; }
+.stat .value { font-size: 1.3rem; font-weight: 600; color: var(--theme-color-dark); }
+.muted { color: #666; font-size: 0.85rem; }
+.error-list { margin: 0.25rem 0 0 1.25rem; }

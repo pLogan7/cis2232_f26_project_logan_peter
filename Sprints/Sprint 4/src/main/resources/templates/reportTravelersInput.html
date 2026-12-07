@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Filter by Travelers')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main>
+    <div class="card">
+        <h2>Filter by Travelers</h2>
+        <p>Select a number of travelers to see a summary report of the trips with that many travelers.</p>
+        <form th:action="@{/report/travelers}" method="post">
+            <div class="form-group">
+                <label for="numberOfTravelers">Number of Travelers:</label>
+                <select id="numberOfTravelers" name="numberOfTravelers" class="form-control">
+                    <option value="">-- Any Number --</option>
+                    <option th:each="count : ${travelerCounts}" th:value="${count}" th:text="${count}">2</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Generate Report</button>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

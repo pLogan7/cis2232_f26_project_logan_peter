@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Convenience "aggregator": lets IntelliJ open every Assignment, Sprint and the Project in one window.
+         Each module is still a complete project that can be built and submitted on its own. -->
+    <groupId>ca.hccis</groupId>
+    <artifactId>cis2232_f26_project_logan_peter</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>CIS2232 Travel Budget Planner - all assignments, sprints and project</name>
+
+    <modules>
+        <module>Assignments/Assignment 1</module>
+        <module>Assignments/Assignment 2</module>
+        <module>Assignments/Assignment 3</module>
+        <module>Assignments/Assignment 4</module>
+        <module>Sprints/Sprint 1</module>
+        <module>Sprints/Sprint 2</module>
+        <module>Sprints/Sprint 3</module>
+        <module>Sprints/Sprint 4</module>
+        <module>Sprints/Sprint 4/client</module>
+        <module>Project/travel_budget_planner_app</module>
+        <module>Project/clients_that_use_web_services/console_application_client_which_calls_rest</module>
+    </modules>
+</project>

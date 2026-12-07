@@ -1,17 +1,18 @@
 package ca.hccis.travelBudgetPlanner.dao;
 
 import ca.hccis.travelBudgetPlanner.model.TripReportRow;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Data Access Object for retrieving trip data using JDBC for report generation.
- * Uses raw JDBC (not Spring Data JPA) for custom report queries.
+ * Data Access Object for the Trip reports. Uses raw JDBC (NOT Spring Data JPA) as required for Sprint 2.
  *
  * @author Peter Logan
  * @since 2026-11-05
@@ -19,133 +20,63 @@ import java.util.List;
 @Repository
 public class TripReportDAO {
 
-    @Autowired
-    private DataSource dataSource;
+    private static final String SELECT_ROWS =
+            "SELECT id, destinationName, numberOfTravelers, numberOfDays, totalCost FROM Trip";
 
-    // =========================================================================
-    // DESTINATION QUERIES
-    // =========================================================================
+    private final DataSource dataSource;
 
-    /**
-     * Retrieves trip summary data filtered by destination.
-     *
-     * @param destination optional destination filter (null or empty = no filter)
-     * @return list of TripReportRow objects matching the criteria
-     *
-     * @author Peter Logan
-     * @since 2026-11-05
-     */
-    public List<TripReportRow> getTripSummaryByDestination(String destination) {
-        List<TripReportRow> results = new ArrayList<>();
-
-        String sql = "SELECT id, destinationName, numberOfTravelers, numberOfDays, totalCost " +
-                "FROM Trip WHERE 1=1";
-
-        List<Object> params = new ArrayList<>();
-
-        if (destination != null && !destination.trim().isEmpty()) {
-            sql += " AND destinationName = ?";
-            params.add(destination);
-        }
-
-        sql += " ORDER BY id ASC";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            // Set parameters
-            for (int i = 0; i < params.size(); i++) {
-                pstmt.setObject(i + 1, params.get(i));
-            }
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    TripReportRow row = mapResultSetToReportRow(rs);
-                    results.add(row);
-                }
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Error retrieving trip summary data", e);
-        }
-
-        return results;
+    public TripReportDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
     }
 
-    // =========================================================================
-    // TRAVELER QUERIES
-    // =========================================================================
-
     /**
-     * Retrieves trip summary data filtered by exact number of travelers.
+     * Retrieves every trip (no filter).
      *
-     * @param numberOfTravelers exact number of travelers filter (null = no filter)
-     * @return list of TripReportRow objects matching the criteria
-     *
-     * @author Peter Logan
-     * @since 2026-11-05
-     */
-    public List<TripReportRow> getTripSummaryByTravelers(Integer numberOfTravelers) {
-        List<TripReportRow> results = new ArrayList<>();
-
-        String sql = "SELECT id, destinationName, numberOfTravelers, numberOfDays, totalCost " +
-                "FROM Trip WHERE 1=1";
-
-        List<Object> params = new ArrayList<>();
-
-        if (numberOfTravelers != null && numberOfTravelers > 0) {
-            sql += " AND numberOfTravelers = ?";
-            params.add(numberOfTravelers);
-        }
-
-        sql += " ORDER BY id ASC";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            // Set parameters
-            for (int i = 0; i < params.size(); i++) {
-                pstmt.setObject(i + 1, params.get(i));
-            }
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    TripReportRow row = mapResultSetToReportRow(rs);
-                    results.add(row);
-                }
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Error retrieving trip summary by travelers data", e);
-        }
-
-        return results;
-    }
-
-    // =========================================================================
-    // GENERAL QUERIES
-    // =========================================================================
-
-    /**
-     * Retrieves all trips without any filtering.
-     *
-     * @return list of all TripReportRow objects
+     * @return all trips ordered by id
      *
      * @author Peter Logan
      * @since 2026-11-05
      */
     public List<TripReportRow> getAllTrips() {
-        return getTripSummaryByDestination(null);
+        return queryRows(SELECT_ROWS + " ORDER BY id ASC");
     }
 
-    // =========================================================================
-    // DISTINCT LOOKUP QUERIES
-    // =========================================================================
+    /**
+     * Retrieves the trips for one destination. A null or blank destination means no filter.
+     *
+     * @param destination exact destination name to match (or null/blank for all)
+     * @return matching trips ordered by id
+     *
+     * @author Peter Logan
+     * @since 2026-11-05
+     */
+    public List<TripReportRow> getTripSummaryByDestination(String destination) {
+        if (destination == null || destination.isBlank()) {
+            return getAllTrips();
+        }
+        return queryRows(SELECT_ROWS + " WHERE destinationName = ? ORDER BY id ASC", destination);
+    }
 
     /**
-     * Retrieves all distinct destination names from the database.
+     * Retrieves the trips with an exact number of travelers. A null or non-positive value means no filter.
      *
-     * @return list of distinct destination names
+     * @param numberOfTravelers exact number of travelers (or null for all)
+     * @return matching trips ordered by id
+     *
+     * @author Peter Logan
+     * @since 2026-11-05
+     */
+    public List<TripReportRow> getTripSummaryByTravelers(Integer numberOfTravelers) {
+        if (numberOfTravelers == null || numberOfTravelers <= 0) {
+            return getAllTrips();
+        }
+        return queryRows(SELECT_ROWS + " WHERE numberOfTravelers = ? ORDER BY id ASC", numberOfTravelers);
+    }
+
+    /**
+     * Retrieves the distinct destination names (fills the destination drop-down).
+     *
+     * @return destination names in alphabetical order
      *
      * @author Peter Logan
      * @since 2026-11-05
@@ -153,72 +84,71 @@ public class TripReportDAO {
     public List<String> findDistinctDestinations() {
         List<String> destinations = new ArrayList<>();
         String sql = "SELECT DISTINCT destinationName FROM Trip ORDER BY destinationName ASC";
-
         try (Connection conn = dataSource.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 destinations.add(rs.getString("destinationName"));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error retrieving distinct destinations", e);
+            throw new IllegalStateException("Error retrieving distinct destinations", e);
         }
-
         return destinations;
     }
 
     /**
-     * Retrieves all distinct numbers of travelers from the database.
+     * Retrieves the distinct traveler counts (fills the travelers drop-down).
      *
-     * @return list of distinct traveler counts ordered ascending
+     * @return traveler counts in ascending order
      *
      * @author Peter Logan
      * @since 2026-11-05
      */
     public List<Integer> findDistinctNumberOfTravelers() {
-        List<Integer> travelerCounts = new ArrayList<>();
+        List<Integer> counts = new ArrayList<>();
         String sql = "SELECT DISTINCT numberOfTravelers FROM Trip ORDER BY numberOfTravelers ASC";
-
         try (Connection conn = dataSource.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                travelerCounts.add(rs.getInt("numberOfTravelers"));
+                counts.add(rs.getInt("numberOfTravelers"));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error retrieving distinct number of travelers", e);
+            throw new IllegalStateException("Error retrieving distinct number of travelers", e);
         }
-
-        return travelerCounts;
+        return counts;
     }
 
-    // =========================================================================
-    // HELPER METHODS
-    // =========================================================================
+    /** Runs one report query. The ? placeholders are filled with the params (prevents SQL injection). */
+    private List<TripReportRow> queryRows(String sql, Object... params) {
+        List<TripReportRow> rows = new ArrayList<>();
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setObject(i + 1, params[i]);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(mapRow(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Error retrieving trip report data", e);
+        }
+        return rows;
+    }
 
-    /**
-     * Maps a ResultSet row to a TripReportRow object.
-     *
-     * @param rs the ResultSet positioned at a valid row
-     * @return a TripReportRow object populated with the row data
-     *
-     * @author Peter Logan
-     * @since 2026-11-05
-     */
-    private TripReportRow mapResultSetToReportRow(ResultSet rs) throws SQLException {
+    private TripReportRow mapRow(ResultSet rs) throws SQLException {
         TripReportRow row = new TripReportRow();
         row.setId(rs.getInt("id"));
         row.setDestinationName(rs.getString("destinationName"));
         row.setNumberOfTravelers(rs.getInt("numberOfTravelers"));
         row.setNumberOfDays(rs.getInt("numberOfDays"));
-        row.setTotalCost(rs.getDouble("totalCost"));
-
-        // Calculate cost per person
-        double costPerPerson = rs.getDouble("totalCost") / rs.getInt("numberOfTravelers");
-        row.setCostPerPerson(costPerPerson);
-
+        double total = rs.getDouble("totalCost");
+        row.setTotalCost(total);
+        // Guard against divide-by-zero (a bad row with 0 travelers must not break the whole report)
+        int travelers = row.getNumberOfTravelers();
+        row.setCostPerPerson(travelers > 0 ? ca.hccis.travelBudgetPlanner.bo.TripBO.round(total / travelers) : 0);
         return row;
     }
 }

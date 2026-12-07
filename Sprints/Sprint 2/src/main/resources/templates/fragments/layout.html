@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--
+    Shared page pieces (Thymeleaf fragments). Every page includes these so the header, navigation
+    and footer are written ONCE instead of being copied into every template.
+    Usage in a page:   <head th:replace="~{fragments/layout :: head('Page title')}"></head>
+-->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title} + ' - Travel Budget Planner'">Travel Budget Planner</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}"/>
+</head>
+<body>
+
+<header th:fragment="header">
+    <h1>Travel Budget Planner</h1>
+    <p>Plan your trip and estimate costs with ease</p>
+</header>
+
+<nav th:fragment="nav">
+    <ul>
+        <li><a th:href="@{/}">Home</a></li>
+        <li><a th:href="@{/trips}">Trips</a></li>
+        <li><a th:href="@{/report/all}">View All Trips</a></li>
+        <li><a th:href="@{/report}">Filter by Destination</a></li>
+        <li><a th:href="@{/report/travelers}">Filter by Travelers</a></li>
+    </ul>
+</nav>
+
+<footer th:fragment="footer">
+    <p>Travel Budget Planner &copy; 2026 - CIS2232 Project</p>
+</footer>
+
+<!-- Report summary box + table used by every report results page. -->
+<div th:fragment="reportSummary">
+    <div class="card" style="border-top-color: var(--theme-color-light);">
+        <h3>Summary Statistics</h3>
+        <p><strong>Total Trips:</strong> <span th:text="${totalTrips}">0</span></p>
+        <p><strong>Total Combined Cost:</strong>
+            $<span th:text="${#numbers.formatDecimal(totalCombinedCost, 1, 'COMMA', 2, 'POINT')}">0.00</span></p>
+        <p><strong>Average Cost Per Trip:</strong>
+            $<span th:text="${#numbers.formatDecimal(averageCost, 1, 'COMMA', 2, 'POINT')}">0.00</span></p>
+    </div>
+</div>
+
+<div th:fragment="reportTable(rows)" class="table-container">
+    <table th:if="${!#lists.isEmpty(rows)}">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Destination</th>
+            <th>Travelers</th>
+            <th>Days</th>
+            <th>Total Cost</th>
+            <th>Cost / Person</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="trip : ${rows}">
+            <td th:text="${trip.id}">1</td>
+            <td th:text="${trip.destinationName}">Destination</td>
+            <td th:text="${trip.numberOfTravelers}">1</td>
+            <td th:text="${trip.numberOfDays}">1</td>
+            <td>$<span th:text="${#numbers.formatDecimal(trip.totalCost, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+            <td>$<span th:text="${#numbers.formatDecimal(trip.costPerPerson, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+        </tr>
+        </tbody>
+    </table>
+    <div th:if="${#lists.isEmpty(rows)}" class="empty-state">
+        <p>No trips matched this report.</p>
+    </div>
+</div>
+
+<!-- Note about the exported report file. -->
+<p th:fragment="reportFileNote" class="muted">
+    <span th:if="${reportFile != null}">Report exported to file: <code th:text="${reportFile}">c:/cis2232/Report.txt</code></span>
+    <span th:if="${reportFile == null}" class="alert-warning" style="display:block">
+        The report is shown above but the report file could not be written. Check the <code>app.report.folder</code> setting.</span>
+</p>
+</body>
+</html>

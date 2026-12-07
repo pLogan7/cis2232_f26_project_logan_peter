@@ -4,17 +4,18 @@ import ca.hccis.travelBudgetPlanner.bo.TripBO;
 import ca.hccis.travelBudgetPlanner.entity.Trip;
 import ca.hccis.travelBudgetPlanner.repository.TripRepository;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.List;
+import java.util.Optional;
 
 /**
- * Controller for Trip CRUD operations (Create, Read, Update, Delete).
- * Uses Spring Data JPA for database access and Spring Validation for input validation.
+ * Controller for the Trip CRUD operations (list, add, edit, delete).
+ * Uses Spring Data JPA (TripRepository) for the database and Spring Validation (@Valid) for the input.
+ * Delete is a POST (never a GET link) so a browser, a crawler or a prefetch can not delete data by accident.
  *
  * @author Peter Logan
  * @since 2026-11-05
@@ -23,38 +24,32 @@ import java.util.List;
 @RequestMapping("/trips")
 public class TripController {
 
-    @Autowired
-    private TripRepository tripRepository;
+    private final TripRepository tripRepository;
 
-    // =========================================================================
-    // LIST - Display all trips
-    // =========================================================================
+    public TripController(TripRepository tripRepository) {
+        this.tripRepository = tripRepository;
+    }
 
     /**
-     * Displays the list of all trips.
+     * Shows the list of all trips.
      *
-     * @param model Spring Model to pass data to the view
-     * @return the name of the trips list view
+     * @param model Spring model passed to the view
+     * @return the list view name
      *
      * @author Peter Logan
      * @since 2026-11-05
      */
     @GetMapping
     public String listTrips(Model model) {
-        List<Trip> trips = tripRepository.findAll();
-        model.addAttribute("trips", trips);
+        model.addAttribute("trips", tripRepository.findAll());
         return "trips/list";
     }
 
-    // =========================================================================
-    // ADD - Display form and process new trip
-    // =========================================================================
-
     /**
-     * Displays the add trip form.
+     * Shows the empty add form.
      *
-     * @param model Spring Model to pass data to the view
-     * @return the name of the add trip view
+     * @param model Spring model passed to the view
+     * @return the form view name
      *
      * @author Peter Logan
      * @since 2026-11-05
@@ -67,131 +62,109 @@ public class TripController {
     }
 
     /**
-     * Processes the add trip form submission.
-     * Validates input, calculates total cost, and saves to database.
+     * Processes the add form: validates, calculates the total cost with TripBO and saves.
      *
-     * @param trip    the Trip object bound from form fields
-     * @param result  the binding result containing validation errors
-     * @param model   Spring Model to pass data to the view
-     * @return the name of the view to display (redirect on success, form on error)
+     * @param trip the trip bound from the form
+     * @param result binding / validation errors
+     * @param model Spring model passed to the view
+     * @param redirect used to pass a message to the list page
+     * @return redirect to the list on success, otherwise the form again with the errors
      *
      * @author Peter Logan
      * @since 2026-11-05
      */
     @PostMapping("/add")
-    public String addTrip(@Valid @ModelAttribute("trip") Trip trip,
-                          BindingResult result,
-                          Model model) {
-        // Check for validation errors
+    public String addTrip(@Valid @ModelAttribute("trip") Trip trip, BindingResult result, Model model, RedirectAttributes redirect) {
         if (result.hasErrors()) {
             model.addAttribute("isEdit", false);
             return "trips/tripForm";
         }
-
-        // Check for duplicate travel ID
         if (tripRepository.existsByTravelId(trip.getTravelId())) {
-            model.addAttribute("duplicateTravelId", true);
+            result.rejectValue("travelId", "duplicate", "A trip with this Travel ID already exists");
             model.addAttribute("isEdit", false);
             return "trips/tripForm";
         }
-
-        // Calculate total cost using TripBO
-        double totalCost = TripBO.calculateTripCost(trip);
-        trip.setTotalCost(totalCost);
-
-        // Save to database
+        trip.setTotalCost(TripBO.calculateTripCost(trip));
         tripRepository.save(trip);
-
+        redirect.addFlashAttribute("message", "Trip " + trip.getTravelId() + " was added.");
         return "redirect:/trips";
     }
 
-    // =========================================================================
-    // UPDATE - Display edit form and process updates
-    // =========================================================================
-
     /**
-     * Displays the edit trip form pre-populated with existing data.
+     * Shows the edit form filled with the trip's current data.
      *
-     * @param id    the ID of the trip to edit
-     * @param model Spring Model to pass data to the view
-     * @return the name of the edit trip view, or redirect if not found
+     * @param id database id of the trip
+     * @param model Spring model passed to the view
+     * @param redirect used to pass a message to the list page
+     * @return the form view name, or a redirect to the list if the trip no longer exists
      *
      * @author Peter Logan
      * @since 2026-11-05
      */
     @GetMapping("/edit/{id}")
-    public String showEditForm(@PathVariable Integer id, Model model) {
-        Trip trip = tripRepository.findById(id).orElse(null);
-        if (trip == null) {
+    public String showEditForm(@PathVariable Integer id, Model model, RedirectAttributes redirect) {
+        Optional<Trip> trip = tripRepository.findById(id);
+        if (trip.isEmpty()) {
+            redirect.addFlashAttribute("error", "That trip no longer exists.");
             return "redirect:/trips";
         }
-        model.addAttribute("trip", trip);
+        model.addAttribute("trip", trip.get());
         model.addAttribute("isEdit", true);
         return "trips/tripForm";
     }
 
     /**
-     * Processes the edit trip form submission.
-     * Validates input, recalculates total cost, and updates in database.
+     * Processes the edit form: validates, recalculates the total cost and saves.
      *
-     * @param trip    the Trip object bound from form fields
-     * @param result  the binding result containing validation errors
-     * @param model   Spring Model to pass data to the view
-     * @return the name of the view to display (redirect on success, form on error)
+     * @param trip the trip bound from the form (the hidden id field identifies the row)
+     * @param result binding / validation errors
+     * @param model Spring model passed to the view
+     * @param redirect used to pass a message to the list page
+     * @return redirect to the list on success, otherwise the form again with the errors
      *
      * @author Peter Logan
      * @since 2026-11-05
      */
     @PostMapping("/edit")
-    public String updateTrip(@Valid @ModelAttribute("trip") Trip trip,
-                             BindingResult result,
-                             Model model) {
-        // Check for validation errors
+    public String updateTrip(@Valid @ModelAttribute("trip") Trip trip, BindingResult result, Model model, RedirectAttributes redirect) {
         if (result.hasErrors()) {
             model.addAttribute("isEdit", true);
             return "trips/tripForm";
         }
-
-        // Check if trip exists
-        Trip existingTrip = tripRepository.findById(trip.getId()).orElse(null);
-        if (existingTrip == null) {
+        if (trip.getId() == null || !tripRepository.existsById(trip.getId())) {
+            redirect.addFlashAttribute("error", "That trip no longer exists.");
             return "redirect:/trips";
         }
-
-        // Check for duplicate travel ID (if changed)
-        if (!existingTrip.getTravelId().equals(trip.getTravelId())
-                && tripRepository.existsByTravelId(trip.getTravelId())) {
-            model.addAttribute("duplicateTravelId", true);
+        if (tripRepository.findByTravelId(trip.getTravelId())
+                .filter(other -> !other.getId().equals(trip.getId())).isPresent()) {
+            result.rejectValue("travelId", "duplicate", "Another trip already uses this Travel ID");
             model.addAttribute("isEdit", true);
             return "trips/tripForm";
         }
-
-        // Calculate total cost using TripBO
-        double totalCost = TripBO.calculateTripCost(trip);
-        trip.setTotalCost(totalCost);
-
-        // Save to database
+        trip.setTotalCost(TripBO.calculateTripCost(trip));
         tripRepository.save(trip);
-
+        redirect.addFlashAttribute("message", "Trip " + trip.getTravelId() + " was updated.");
         return "redirect:/trips";
     }
 
-    // =========================================================================
-    // DELETE - Delete a trip
-    // =========================================================================
-
     /**
-     * Deletes a trip by its ID.
+     * Deletes a trip. POST only.
      *
-     * @param id the ID of the trip to delete
-     * @return redirect to the trips list
+     * @param id database id of the trip
+     * @param redirect used to pass a message to the list page
+     * @return redirect to the list
      *
      * @author Peter Logan
      * @since 2026-11-05
      */
-    @GetMapping("/delete/{id}")
-    public String deleteTrip(@PathVariable Integer id) {
-        tripRepository.deleteById(id);
+    @PostMapping("/delete/{id}")
+    public String deleteTrip(@PathVariable Integer id, RedirectAttributes redirect) {
+        if (tripRepository.existsById(id)) {
+            tripRepository.deleteById(id);
+            redirect.addFlashAttribute("message", "Trip deleted.");
+        } else {
+            redirect.addFlashAttribute("error", "That trip no longer exists.");
+        }
         return "redirect:/trips";
     }
 }

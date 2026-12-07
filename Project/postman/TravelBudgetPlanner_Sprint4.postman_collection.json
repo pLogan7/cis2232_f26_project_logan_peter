@@ -1,0 +1,594 @@
+{
+  "info": {
+    "name": "Travel Budget Planner - Sprint 4",
+    "_postman_id": "7d6b6a0e-4d1f-4c0e-9d52-5b0a1f7c0a11",
+    "description": "Tests for the Trip REST service, GraphQL and the secure services. Start the web application on port 8080 first. Run the whole collection with the Collection Runner (needs a fresh database from createDatabase.sql; requests S3 and S4 need the 'jwt' variable).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Trip REST service + GraphQL",
+      "item": [
+        {
+          "name": "1. GET all trips",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TripService/v1/trips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TripService",
+                "v1",
+                "trips"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('is an array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. GET one trip (id 1)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TripService/v1/trips/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TripService",
+                "v1",
+                "trips",
+                "1"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has totalCost', () => pm.expect(pm.response.json()).to.have.property('totalCost'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. GET one trip that does not exist",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TripService/v1/trips/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TripService",
+                "v1",
+                "trips",
+                "99999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. POST add a valid trip",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TripService/v1/trips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TripService",
+                "v1",
+                "trips"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"travelId\": 20001,\n  \"destinationName\": \"Halifax, Canada\",\n  \"numberOfTravelers\": 2,\n  \"numberOfDays\": 3,\n  \"flightCost\": 300,\n  \"hotelCostPerNight\": 100,\n  \"foodCostPerDay\": 50,\n  \"transportationCost\": 40,\n  \"activitiesCost\": 60,\n  \"travelInsurance\": 0,\n  \"otherExpenses\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('server calculated totalCost = 1670', () => pm.expect(pm.response.json().totalCost).to.eql(1670));",
+                  "pm.collectionVariables.set('createdId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. POST add the same travelId again (duplicate)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TripService/v1/trips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TripService",
+                "v1",
+                "trips"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"travelId\": 20001,\n  \"destinationName\": \"Halifax, Canada\",\n  \"numberOfTravelers\": 2,\n  \"numberOfDays\": 3,\n  \"flightCost\": 300,\n  \"hotelCostPerNight\": 100,\n  \"foodCostPerDay\": 50,\n  \"transportationCost\": 40,\n  \"activitiesCost\": 60,\n  \"travelInsurance\": 0,\n  \"otherExpenses\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. POST add INVALID data",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TripService/v1/trips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TripService",
+                "v1",
+                "trips"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"travelId\": 20002,\n  \"destinationName\": \"\",\n  \"numberOfTravelers\": 0,\n  \"numberOfDays\": 3,\n  \"flightCost\": 300,\n  \"hotelCostPerNight\": 100,\n  \"foodCostPerDay\": 50,\n  \"transportationCost\": 40,\n  \"activitiesCost\": 60,\n  \"travelInsurance\": 0,\n  \"otherExpenses\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('lists the bad fields', () => pm.expect(pm.response.json().errors).to.have.property('numberOfTravelers'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. POST add a trip that reuses an existing travelId",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TripService/v1/trips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TripService",
+                "v1",
+                "trips"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"travelId\": 10001,\n  \"destinationName\": \"Halifax, Canada\",\n  \"numberOfTravelers\": 2,\n  \"numberOfDays\": 3,\n  \"flightCost\": 300,\n  \"hotelCostPerNight\": 100,\n  \"foodCostPerDay\": 50,\n  \"transportationCost\": 40,\n  \"activitiesCost\": 60,\n  \"travelInsurance\": 0,\n  \"otherExpenses\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. PUT update the trip created in step 4",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/TripService/v1/trips/{{createdId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TripService",
+                "v1",
+                "trips",
+                "{{createdId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"travelId\": 20001,\n  \"destinationName\": \"Halifax, Canada\",\n  \"numberOfTravelers\": 2,\n  \"numberOfDays\": 4,\n  \"flightCost\": 300,\n  \"hotelCostPerNight\": 100,\n  \"foodCostPerDay\": 50,\n  \"transportationCost\": 40,\n  \"activitiesCost\": 60,\n  \"travelInsurance\": 0,\n  \"otherExpenses\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('total recalculated for 4 days (1970)', () => pm.expect(pm.response.json().totalCost).to.eql(1970));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. DELETE the trip created in step 4",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TripService/v1/trips/{{createdId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TripService",
+                "v1",
+                "trips",
+                "{{createdId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. DELETE it again",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/TripService/v1/trips/{{createdId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "TripService",
+                "v1",
+                "trips",
+                "{{createdId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. GraphQL - list trips",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query {\n  trips {\n    id\n    travelId\n    destinationName\n    totalCost\n  }\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has data.trips', () => pm.expect(pm.response.json().data.trips).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Secure services (OAuth / JWT)",
+      "item": [
+        {
+          "name": "S1. Secure service WITHOUT a token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/apisecure/v1/user-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "apisecure",
+                "v1",
+                "user-profile"
+              ]
+            },
+            "description": "No Authorization header, so the server must refuse.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "S2. Secure service with a garbage token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer not.a.real.token"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apisecure/v1/user-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "apisecure",
+                "v1",
+                "user-profile"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "S3. Secure service WITH a valid Google ID token -> 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/apisecure/v1/user-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "apisecure",
+                "v1",
+                "user-profile"
+              ]
+            },
+            "description": "Set the collection variable 'jwt' first (see the README: OAuth 2.0 Playground).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has email', () => pm.expect(pm.response.json()).to.have.property('email'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "S4. Secure trip summary WITH a valid token -> 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/apisecure/v1/trips/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "apisecure",
+                "v1",
+                "trips",
+                "summary"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has totalTrips', () => pm.expect(pm.response.json()).to.have.property('totalTrips'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "jwt",
+      "value": "PASTE-A-GOOGLE-ID-TOKEN-HERE"
+    },
+    {
+      "key": "createdId",
+      "value": ""
+    }
+  ]
+}

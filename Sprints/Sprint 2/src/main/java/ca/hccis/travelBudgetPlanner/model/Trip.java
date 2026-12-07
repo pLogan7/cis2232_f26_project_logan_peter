@@ -1,17 +1,19 @@
 package ca.hccis.travelBudgetPlanner.model;
 
 /**
- * Model class representing a Trip in the Travel Budget Planner application.
- * Maps to the Trip table in the database.
+ * Plain Java model for a Trip (used by the JDBC DAO in Sprint 2 - no JPA annotations).
+ * <p>
+ * Business meaning of the cost fields (see README "Calculation"):
+ * flight, hotel (per night), food (per day), activities and insurance are PER TRAVELER;
+ * transportation and other expenses are totals for the whole group.
  *
  * @author Peter Logan
- * @since 2026-10-04
+ * @since 2026-11-05
  */
 public class Trip {
 
     private Integer id;
     private Integer travelId;
-    private Integer destinationId;
     private String destinationName;
     private Integer numberOfTravelers;
     private Integer numberOfDays;
@@ -20,18 +22,13 @@ public class Trip {
     private Double foodCostPerDay;
     private Double transportationCost;
     private Double activitiesCost;
-    private Boolean travelInsurance;
+    private Double travelInsurance;
     private Double otherExpenses;
     private Double totalCost;
 
-    // Constructors
     public Trip() {
-        this.travelInsurance = false;
-        this.otherExpenses = 0.0;
-        this.totalCost = 0.0;
     }
 
-    // Getters and Setters
     public Integer getId() {
         return id;
     }
@@ -39,7 +36,6 @@ public class Trip {
     public void setId(Integer id) {
         this.id = id;
     }
-
     public Integer getTravelId() {
         return travelId;
     }
@@ -47,15 +43,6 @@ public class Trip {
     public void setTravelId(Integer travelId) {
         this.travelId = travelId;
     }
-
-    public Integer getDestinationId() {
-        return destinationId;
-    }
-
-    public void setDestinationId(Integer destinationId) {
-        this.destinationId = destinationId;
-    }
-
     public String getDestinationName() {
         return destinationName;
     }
@@ -63,7 +50,6 @@ public class Trip {
     public void setDestinationName(String destinationName) {
         this.destinationName = destinationName;
     }
-
     public Integer getNumberOfTravelers() {
         return numberOfTravelers;
     }
@@ -71,7 +57,6 @@ public class Trip {
     public void setNumberOfTravelers(Integer numberOfTravelers) {
         this.numberOfTravelers = numberOfTravelers;
     }
-
     public Integer getNumberOfDays() {
         return numberOfDays;
     }
@@ -79,7 +64,6 @@ public class Trip {
     public void setNumberOfDays(Integer numberOfDays) {
         this.numberOfDays = numberOfDays;
     }
-
     public Double getFlightCost() {
         return flightCost;
     }
@@ -87,7 +71,6 @@ public class Trip {
     public void setFlightCost(Double flightCost) {
         this.flightCost = flightCost;
     }
-
     public Double getHotelCostPerNight() {
         return hotelCostPerNight;
     }
@@ -95,7 +78,6 @@ public class Trip {
     public void setHotelCostPerNight(Double hotelCostPerNight) {
         this.hotelCostPerNight = hotelCostPerNight;
     }
-
     public Double getFoodCostPerDay() {
         return foodCostPerDay;
     }
@@ -103,7 +85,6 @@ public class Trip {
     public void setFoodCostPerDay(Double foodCostPerDay) {
         this.foodCostPerDay = foodCostPerDay;
     }
-
     public Double getTransportationCost() {
         return transportationCost;
     }
@@ -111,7 +92,6 @@ public class Trip {
     public void setTransportationCost(Double transportationCost) {
         this.transportationCost = transportationCost;
     }
-
     public Double getActivitiesCost() {
         return activitiesCost;
     }
@@ -119,15 +99,13 @@ public class Trip {
     public void setActivitiesCost(Double activitiesCost) {
         this.activitiesCost = activitiesCost;
     }
-
-    public Boolean getTravelInsurance() {
+    public Double getTravelInsurance() {
         return travelInsurance;
     }
 
-    public void setTravelInsurance(Boolean travelInsurance) {
+    public void setTravelInsurance(Double travelInsurance) {
         this.travelInsurance = travelInsurance;
     }
-
     public Double getOtherExpenses() {
         return otherExpenses;
     }
@@ -135,7 +113,6 @@ public class Trip {
     public void setOtherExpenses(Double otherExpenses) {
         this.otherExpenses = otherExpenses;
     }
-
     public Double getTotalCost() {
         return totalCost;
     }
@@ -146,13 +123,8 @@ public class Trip {
 
     @Override
     public String toString() {
-        return "Trip{" +
-                "id=" + id +
-                ", travelId=" + travelId +
-                ", destinationName='" + destinationName + '\'' +
-                ", numberOfTravelers=" + numberOfTravelers +
-                ", numberOfDays=" + numberOfDays +
-                ", totalCost=" + totalCost +
-                '}';
+        return "Trip{id=" + id + ", travelId=" + travelId + ", destinationName='" + destinationName
+                + "', numberOfTravelers=" + numberOfTravelers + ", numberOfDays=" + numberOfDays
+                + ", totalCost=" + totalCost + "}";
     }
 }

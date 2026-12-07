@@ -1,27 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Travel Budget Planner</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
 <body>
-
-<header>
-    <h1>Travel Budget Planner</h1>
-    <p>Plan your trip and estimate costs with ease</p>
-</header>
-
-<nav>
-    <ul>
-        <li><a th:href="@{/}">Home</a></li>
-        <li><a th:href="@{/trips}">Trips</a></li>
-        <li><a th:href="@{/report/all}">View All Trips</a></li>
-        <li><a th:href="@{/report}">Filter by Destination</a></li>
-        <li><a th:href="@{/report/travelers}">Filter by Travelers</a></li>
-    </ul>
-</nav>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
 
 <main>
     <div class="card">
@@ -40,27 +22,26 @@
     <div class="card">
         <h2>Features</h2>
         <ul>
-            <li>Create, edit, and delete trip plans</li>
+            <li>Create, edit, and delete trip plans (Spring Data JPA)</li>
             <li>Calculate total trip costs automatically</li>
             <li>View cost per person estimates</li>
-            <li>View all trips at a glance</li>
-            <li>Generate filtered reports by destination and traveler count</li>
-            <li>Export reports to file</li>
-            <li>Input validation with helpful error messages</li>
+            <li>Generate reports by destination and traveler count (saved to file)</li>
+            <li>Input validation with helpful error messages (Spring Validation)</li>
+            <li>REST web service, Swagger documentation and GraphQL</li>
+            <li>Secured services using an OAuth / Google JWT</li>
+            <li>Destination Insights: live weather, country facts and exchange rate from free web APIs</li>
+            <li>Trip Analytics: pie and bar charts built from the trips in the database</li>
         </ul>
     </div>
 
     <div class="card">
         <h2>Quick Start</h2>
-        <p>Add a new trip or view existing trips:</p>
+        <p>Add a new trip or view the existing trips:</p>
         <a th:href="@{/trips/add}" class="btn btn-primary mt-1">Add New Trip</a>
         <a th:href="@{/trips}" class="btn btn-secondary mt-1">View Trips</a>
     </div>
 </main>
 
-<footer>
-    <p>Travel Budget Planner &copy; 2026 - CIS2232 Project</p>
-</footer>
-
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

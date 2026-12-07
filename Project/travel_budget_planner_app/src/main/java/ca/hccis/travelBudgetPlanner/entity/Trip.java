@@ -4,8 +4,11 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 
 /**
- * JPA Entity representing a Trip in the Travel Budget Planner application.
- * Includes validation annotations for add and update operations.
+ * JPA Entity representing a Trip. The validation annotations are checked automatically for the add, edit and REST operations when the controller uses @Valid.
+ * <p>
+ * Business meaning of the cost fields (see README "Calculation"):
+ * flight, hotel (per night), food (per day), activities and insurance are PER TRAVELER;
+ * transportation and other expenses are totals for the whole group.
  *
  * @author Peter Logan
  * @since 2026-11-05
@@ -26,9 +29,8 @@ public class Trip {
     private Integer travelId;
 
     @Column(name = "destinationName", length = 30)
-    @NotNull(message = "Destination name is required")
-    @NotBlank(message = "Destination name cannot be blank")
-    @Size(min = 1, max = 30, message = "Destination name must be between 1 and 30 characters")
+    @NotBlank(message = "Destination name is required")
+    @Size(max = 30, message = "Destination name must be at most 30 characters")
     private String destinationName;
 
     @Column(name = "numberOfTravelers")
@@ -51,14 +53,14 @@ public class Trip {
 
     @Column(name = "hotelCostPerNight")
     @NotNull(message = "Hotel cost per night is required")
-    @DecimalMin(value = "0.00", message = "Hotel cost cannot be negative")
-    @DecimalMax(value = "999999.99", message = "Hotel cost is too large")
+    @DecimalMin(value = "0.00", message = "Hotel cost per night cannot be negative")
+    @DecimalMax(value = "999999.99", message = "Hotel cost per night is too large")
     private Double hotelCostPerNight;
 
     @Column(name = "foodCostPerDay")
     @NotNull(message = "Food cost per day is required")
-    @DecimalMin(value = "0.00", message = "Food cost cannot be negative")
-    @DecimalMax(value = "999999.99", message = "Food cost is too large")
+    @DecimalMin(value = "0.00", message = "Food cost per day cannot be negative")
+    @DecimalMax(value = "999999.99", message = "Food cost per day is too large")
     private Double foodCostPerDay;
 
     @Column(name = "transportationCost")
@@ -74,7 +76,10 @@ public class Trip {
     private Double activitiesCost;
 
     @Column(name = "travelInsurance")
-    private Boolean travelInsurance = false;
+    @NotNull(message = "Travel insurance is required")
+    @DecimalMin(value = "0.00", message = "Travel insurance cannot be negative")
+    @DecimalMax(value = "999999.99", message = "Travel insurance is too large")
+    private Double travelInsurance;
 
     @Column(name = "otherExpenses")
     @NotNull(message = "Other expenses is required")
@@ -82,14 +87,13 @@ public class Trip {
     @DecimalMax(value = "999999.99", message = "Other expenses is too large")
     private Double otherExpenses;
 
+    /** Calculated by TripBO - never entered by the user. */
     @Column(name = "totalCost")
     private Double totalCost;
 
-    // Constructors
     public Trip() {
     }
 
-    // Getters and Setters
     public Integer getId() {
         return id;
     }
@@ -97,7 +101,6 @@ public class Trip {
     public void setId(Integer id) {
         this.id = id;
     }
-
     public Integer getTravelId() {
         return travelId;
     }
@@ -105,7 +108,6 @@ public class Trip {
     public void setTravelId(Integer travelId) {
         this.travelId = travelId;
     }
-
     public String getDestinationName() {
         return destinationName;
     }
@@ -113,7 +115,6 @@ public class Trip {
     public void setDestinationName(String destinationName) {
         this.destinationName = destinationName;
     }
-
     public Integer getNumberOfTravelers() {
         return numberOfTravelers;
     }
@@ -121,7 +122,6 @@ public class Trip {
     public void setNumberOfTravelers(Integer numberOfTravelers) {
         this.numberOfTravelers = numberOfTravelers;
     }
-
     public Integer getNumberOfDays() {
         return numberOfDays;
     }
@@ -129,7 +129,6 @@ public class Trip {
     public void setNumberOfDays(Integer numberOfDays) {
         this.numberOfDays = numberOfDays;
     }
-
     public Double getFlightCost() {
         return flightCost;
     }
@@ -137,7 +136,6 @@ public class Trip {
     public void setFlightCost(Double flightCost) {
         this.flightCost = flightCost;
     }
-
     public Double getHotelCostPerNight() {
         return hotelCostPerNight;
     }
@@ -145,7 +143,6 @@ public class Trip {
     public void setHotelCostPerNight(Double hotelCostPerNight) {
         this.hotelCostPerNight = hotelCostPerNight;
     }
-
     public Double getFoodCostPerDay() {
         return foodCostPerDay;
     }
@@ -153,7 +150,6 @@ public class Trip {
     public void setFoodCostPerDay(Double foodCostPerDay) {
         this.foodCostPerDay = foodCostPerDay;
     }
-
     public Double getTransportationCost() {
         return transportationCost;
     }
@@ -161,7 +157,6 @@ public class Trip {
     public void setTransportationCost(Double transportationCost) {
         this.transportationCost = transportationCost;
     }
-
     public Double getActivitiesCost() {
         return activitiesCost;
     }
@@ -169,15 +164,13 @@ public class Trip {
     public void setActivitiesCost(Double activitiesCost) {
         this.activitiesCost = activitiesCost;
     }
-
-    public Boolean getTravelInsurance() {
+    public Double getTravelInsurance() {
         return travelInsurance;
     }
 
-    public void setTravelInsurance(Boolean travelInsurance) {
+    public void setTravelInsurance(Double travelInsurance) {
         this.travelInsurance = travelInsurance;
     }
-
     public Double getOtherExpenses() {
         return otherExpenses;
     }
@@ -185,7 +178,6 @@ public class Trip {
     public void setOtherExpenses(Double otherExpenses) {
         this.otherExpenses = otherExpenses;
     }
-
     public Double getTotalCost() {
         return totalCost;
     }
@@ -196,12 +188,8 @@ public class Trip {
 
     @Override
     public String toString() {
-        return "Trip{" +
-                "id=" + id +
-                ", destinationName='" + destinationName + '\'' +
-                ", numberOfTravelers=" + numberOfTravelers +
-                ", numberOfDays=" + numberOfDays +
-                ", totalCost=" + totalCost +
-                '}';
+        return "Trip{id=" + id + ", travelId=" + travelId + ", destinationName='" + destinationName
+                + "', numberOfTravelers=" + numberOfTravelers + ", numberOfDays=" + numberOfDays
+                + ", totalCost=" + totalCost + "}";
     }
 }

@@ -107,6 +107,18 @@ main {
     margin-bottom: 0.75rem;
 }
 
+/* --- Flex Header (title + button on same line) --- */
+.flex-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.flex-header h2 {
+    margin-bottom: 0;
+}
+
 /* --- Buttons --- */
 .btn {
     display: inline-block;
@@ -118,6 +130,7 @@ main {
     font-weight: 500;
     text-decoration: none;
     transition: background-color 0.2s, transform 0.1s;
+    margin-right: 0.5rem;
 }
 
 .btn-primary {
@@ -200,6 +213,15 @@ main {
     accent-color: var(--theme-color);
 }
 
+/* --- Form Actions --- */
+.form-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
 /* --- Tables --- */
 .table-container {
     overflow-x: auto;
@@ -224,6 +246,49 @@ th, td {
 
 tbody tr:hover {
     background-color: var(--theme-color-light);
+}
+
+/* Total cost column highlight */
+.total-cost {
+    font-weight: 600;
+    color: var(--theme-color-dark);
+}
+
+/* Actions column */
+.actions {
+    white-space: nowrap;
+}
+
+/* --- Alerts --- */
+.alert {
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+}
+
+.alert-error {
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    color: #721c24;
+}
+
+.alert-success {
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+}
+
+/* --- Empty State --- */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #666;
+}
+
+.empty-state p {
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
 }
 
 /* --- Footer --- */
@@ -255,3 +320,14 @@ footer {
 .mt-2 { margin-top: 1rem; }
 .mb-1 { margin-bottom: 0.5rem; }
 .mb-2 { margin-bottom: 1rem; }
+
+/* ---- additions (inline delete form, stat boxes, insights page) ---- */
+.inline-form { display: inline; margin: 0; }
+button.btn { cursor: pointer; font-family: inherit; font-size: inherit; }
+.alert-warning { background: #fff8e1; border-left: 4px solid #f9a825; color: #5f4300; padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 4px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.stat { background: var(--theme-color-light); border-left: 4px solid var(--theme-color); padding: 0.75rem 1rem; border-radius: 4px; }
+.stat .label { font-size: 0.8rem; color: #555; text-transform: uppercase; letter-spacing: 0.04em; }
+.stat .value { font-size: 1.3rem; font-weight: 600; color: var(--theme-color-dark); }
+.muted { color: #666; font-size: 0.85rem; }
+.error-list { margin: 0.25rem 0 0 1.25rem; }

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Destination Insights')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main>
+    <div class="card">
+        <h2>Destination Insights</h2>
+        <p>Pick one of your destinations or type any city. The application calls free web APIs
+           (Open-Meteo, ApiCountries and Frankfurter) and shows the weather, country facts and the exchange rate.</p>
+        <form th:action="@{/insights}" method="get">
+            <div class="form-group">
+                <label for="city">Destination:</label>
+                <input type="text" id="city" name="city" class="form-control" list="destinationList"
+                       th:value="${city}" placeholder="e.g. Paris" maxlength="60" required/>
+                <datalist id="destinationList">
+                    <option th:each="d : ${destinations}" th:value="${d}"></option>
+                </datalist>
+            </div>
+            <button type="submit" class="btn btn-primary">Get Insights</button>
+        </form>
+    </div>
+
+    <div class="card" th:if="${errorMessage}">
+        <div class="alert alert-error"><strong>Sorry:</strong> <span th:text="${errorMessage}">error</span></div>
+    </div>
+
+    <div th:if="${insights != null}">
+        <div class="alert alert-warning" th:each="w : ${insights.warnings}" th:text="${w}">warning</div>
+
+        <div class="card">
+            <h2 th:text="${insights.location.name} + ', ' + ${insights.location.country}">Paris, France</h2>
+            <p class="muted" th:text="${insights.location.region} + ' | lat ' + ${insights.location.latitude} + ', lon ' + ${insights.location.longitude} + ' | ' + ${insights.location.timezone}">details</p>
+            <div class="stat-grid">
+                <div class="stat"><div class="label">Population (city)</div>
+                    <div class="value" th:text="${#numbers.formatInteger(insights.location.population, 1, 'COMMA')}">0</div></div>
+                <div class="stat"><div class="label">Elevation</div>
+                    <div class="value" th:text="${#numbers.formatDecimal(insights.location.elevation, 1, 0)} + ' m'">0 m</div></div>
+            </div>
+        </div>
+
+        <div class="card" th:if="${insights.weather != null}">
+            <h2>Weather</h2>
+            <div class="stat-grid">
+                <div class="stat"><div class="label">Now</div>
+                    <div class="value" th:text="${#numbers.formatDecimal(insights.weather.currentTemperature, 1, 1)} + ' ' + ${insights.weather.temperatureUnit}">0</div></div>
+                <div class="stat"><div class="label">Conditions</div>
+                    <div class="value" th:text="${insights.weather.currentDescription}">-</div></div>
+                <div class="stat"><div class="label">Wind</div>
+                    <div class="value" th:text="${#numbers.formatDecimal(insights.weather.currentWindSpeed, 1, 1)} + ' ' + ${insights.weather.windUnit}">0</div></div>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead><tr><th>Date</th><th>Conditions</th><th>High</th><th>Low</th><th>Precipitation</th></tr></thead>
+                    <tbody>
+                    <tr th:each="d : ${insights.weather.days}">
+                        <td th:text="${d.date}">2026-12-05</td>
+                        <td th:text="${d.description}">Clear sky</td>
+                        <td th:text="${#numbers.formatDecimal(d.maxTemp, 1, 1)} + ' ' + ${insights.weather.temperatureUnit}">0</td>
+                        <td th:text="${#numbers.formatDecimal(d.minTemp, 1, 1)} + ' ' + ${insights.weather.temperatureUnit}">0</td>
+                        <td th:text="${#numbers.formatDecimal(d.precipitation, 1, 1)} + ' ' + ${insights.weather.precipitationUnit}">0</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card" th:if="${insights.country != null}">
+            <h2>Country Facts</h2>
+            <img th:if="${!#strings.isEmpty(insights.country.flagUrl)}" th:src="${insights.country.flagUrl}"
+                 alt="Flag" style="height: 48px; border: 1px solid #ddd; margin-bottom: 0.5rem;"/>
+            <div class="stat-grid">
+                <div class="stat"><div class="label">Country</div><div class="value" th:text="${insights.country.commonName}">-</div></div>
+                <div class="stat"><div class="label">Capital</div><div class="value" th:text="${insights.country.capital}">-</div></div>
+                <div class="stat"><div class="label">Region</div><div class="value" th:text="${insights.country.region} + ' / ' + ${insights.country.subregion}">-</div></div>
+                <div class="stat"><div class="label">Population</div><div class="value" th:text="${#numbers.formatInteger(insights.country.population, 1, 'COMMA')}">-</div></div>
+                <div class="stat"><div class="label">Languages</div><div class="value" th:text="${#strings.listJoin(insights.country.languages, ', ')}">-</div></div>
+                <div class="stat"><div class="label">Currency</div><div class="value" th:text="${insights.country.currencyName} + ' (' + ${insights.country.currencyCode} + ' ' + ${insights.country.currencySymbol} + ')'">-</div></div>
+            </div>
+            <p class="muted" th:text="'Time zones: ' + ${#strings.listJoin(insights.country.timezones, ', ')}">Time zones</p>
+        </div>
+
+        <div class="card" th:if="${insights.exchangeRate != null}">
+            <h2>Exchange Rate</h2>
+            <p>1 <strong th:text="${insights.exchangeRate.base}">CAD</strong> =
+               <strong th:text="${#numbers.formatDecimal(insights.exchangeRate.rate, 1, 4)}">0.0000</strong>
+               <strong th:text="${insights.exchangeRate.target}">EUR</strong>
+               <span class="muted" th:if="${!#strings.isEmpty(insights.exchangeRate.date)}" th:text="'(rate of ' + ${insights.exchangeRate.date} + ')'">date</span></p>
+
+            <div th:if="${matchingTrips != null and !matchingTrips.isEmpty()}">
+                <h3 class="mt-2">Your saved trips to this destination</h3>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>Travel ID</th><th>Destination</th><th>Travelers</th><th>Days</th>
+                            <th th:text="'Total (' + ${insights.exchangeRate.base} + ')'">Total</th>
+                            <th th:text="'Total (' + ${insights.exchangeRate.target} + ')'">Converted</th></tr></thead>
+                        <tbody>
+                        <tr th:each="t : ${matchingTrips}">
+                            <td th:text="${t.travelId}">1</td>
+                            <td th:text="${t.destinationName}">Paris</td>
+                            <td th:text="${t.numberOfTravelers}">1</td>
+                            <td th:text="${t.numberOfDays}">1</td>
+                            <td th:text="'$' + ${#numbers.formatDecimal(t.totalCost, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td th:text="${#numbers.formatDecimal(t.totalCost * insights.exchangeRate.rate, 1, 'COMMA', 2, 'POINT')} + ' ' + ${insights.exchangeRate.target}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="muted" th:if="${matchingTrips == null or matchingTrips.isEmpty()}">
+                You have no saved trip to this destination yet.
+                <a th:href="@{/trips/add}">Add one</a> to see its total in the local currency.</p>
+        </div>
+
+        <p class="muted">Data from Open-Meteo.com (weather and geocoding), apicountries.com and the Frankfurter API (European Central Bank rates).</p>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('GraphQL')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main>
+    <div class="card">
+        <h2>GraphQL</h2>
+        <p>Type a GraphQL query or mutation, or click an example, then press <strong>Run</strong>. Requests go to
+           <code>/graphql</code>. (The full GraphiQL tool is at <a th:href="@{/graphiql}">/graphiql</a>, but it loads
+           its files from the internet and may be blocked on some networks.)</p>
+        <p>
+            <button type="button" class="btn btn-secondary" data-ex="all">View all trips</button>
+            <button type="button" class="btn btn-secondary" data-ex="one">View one trip</button>
+            <button type="button" class="btn btn-secondary" data-ex="dest">Search by destination</button>
+            <button type="button" class="btn btn-secondary" data-ex="add">Add a trip</button>
+            <button type="button" class="btn btn-secondary" data-ex="del">Delete a trip</button>
+        </p>
+        <div class="form-group">
+            <label for="gqlQuery">Query / mutation:</label>
+            <textarea id="gqlQuery" class="form-control" rows="14" spellcheck="false"
+                      style="font-family: Consolas, monospace;"></textarea>
+        </div>
+        <button type="button" id="gqlRun" class="btn btn-primary">Run</button>
+        <span id="gqlStatus" class="muted"></span>
+    </div>
+    <div class="card">
+        <h2>Response</h2>
+        <pre id="gqlOut" style="white-space: pre-wrap; background:#f6f8f8; padding:1rem; border-radius:4px; min-height:4rem;">Press Run to see the result.</pre>
+    </div>
+    <script>
+    (function () {
+        var examples = {
+            all: "query {\n  trips {\n    id\n    travelId\n    destinationName\n    numberOfTravelers\n    numberOfDays\n    totalCost\n  }\n}",
+            one: "query {\n  tripById(id: 1) {\n    id\n    destinationName\n    numberOfDays\n    totalCost\n  }\n}",
+            dest: "query {\n  tripsByDestination(name: \"Paris\") {\n    id\n    destinationName\n    totalCost\n  }\n}",
+            add: "mutation {\n  createTrip(input: {\n    travelId: 10100\n    destinationName: \"Halifax\"\n    numberOfTravelers: 2\n    numberOfDays: 4\n    flightCost: 300.0\n    hotelCostPerNight: 120.0\n    foodCostPerDay: 60.0\n    transportationCost: 50.0\n    activitiesCost: 100.0\n    travelInsurance: 20.0\n    otherExpenses: 25.0\n  }) {\n    id\n    travelId\n    destinationName\n    totalCost\n  }\n}",
+            del: "mutation {\n  deleteTrip(id: 1)\n}"
+        };
+        var box = document.getElementById("gqlQuery");
+        var out = document.getElementById("gqlOut");
+        var status = document.getElementById("gqlStatus");
+        box.value = examples.all;
+        var buttons = document.querySelectorAll("button[data-ex]");
+        for (var i = 0; i < buttons.length; i++) {
+            buttons[i].addEventListener("click", function () { box.value = examples[this.getAttribute("data-ex")]; });
+        }
+        document.getElementById("gqlRun").addEventListener("click", function () {
+            status.textContent = " Running...";
+            fetch("/graphql", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ query: box.value })
+            }).then(function (r) {
+                status.textContent = " HTTP " + r.status;
+                return r.text();
+            }).then(function (t) {
+                try { out.textContent = JSON.stringify(JSON.parse(t), null, 2); } catch (e) { out.textContent = t; }
+            }).catch(function (e) {
+                status.textContent = " Failed";
+                out.textContent = "Could not reach /graphql: " + e;
+            });
+        });
+    })();
+    </script>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

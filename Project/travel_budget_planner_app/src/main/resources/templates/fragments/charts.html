@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--
+    Chart pieces (Thymeleaf fragments) used by analytics.html. The charts are plain SVG: the Java code works out the
+    positions (see ChartFactory) and these fragments only place them, so no JavaScript or internet is needed.
+-->
+<body>
+
+<!-- Horizontal bar chart: a label on the left, a bar, the value on the right. -->
+<div th:fragment="bar(chart)" class="card chart-card">
+    <h3 th:text="${chart.title}">Chart title</h3>
+    <p class="muted" th:text="${chart.note}">What the chart shows</p>
+    <p class="muted" th:if="${chart.empty}">Nothing to show yet.</p>
+    <svg class="chart" role="img" th:unless="${chart.empty}" th:attr="viewBox=${chart.viewBox},aria-label=${chart.title}">
+        <g th:each="bar : ${chart.bars}">
+            <text class="chart-label" text-anchor="end" th:attr="x=${chart.labelX},y=${bar.textY}" th:text="${bar.label}">Paris, France</text>
+            <rect rx="3" th:attr="x=${chart.barX},y=${bar.y},width=${bar.width},height=${bar.height},fill=${bar.color}"></rect>
+            <text class="chart-value" th:attr="x=${bar.valueX},y=${bar.textY}" th:text="${bar.valueText}">$0.00</text>
+        </g>
+    </svg>
+</div>
+
+<!-- Pie chart with its legend. -->
+<div th:fragment="pie(chart)" class="card chart-card">
+    <h3 th:text="${chart.title}">Chart title</h3>
+    <p class="muted" th:text="${chart.note}">What the chart shows</p>
+    <p class="muted" th:if="${chart.empty}">Nothing to show yet.</p>
+    <div class="pie-layout" th:unless="${chart.empty}">
+        <svg class="pie" role="img" viewBox="0 0 320 320" th:attr="aria-label=${chart.title}">
+            <path stroke="#ffffff" stroke-width="2" th:each="slice : ${chart.slices}" th:attr="d=${slice.path},fill=${slice.color}">
+                <title th:text="${slice.tooltip}">Slice</title>
+            </path>
+        </svg>
+        <ul class="legend">
+            <li th:each="slice : ${chart.slices}">
+                <span class="swatch" th:attr="style=${slice.swatchStyle}"></span>
+                <span th:text="${slice.label}">Label</span>:
+                <strong th:text="${slice.valueText}">0</strong>
+                (<span th:text="${slice.percentText}">0%</span>)
+            </li>
+        </ul>
+    </div>
+</div>
+
+</body>
+</html>

@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>ca.hccis</groupId>
-    <artifactId>cis2232_multithreading_logan_p</artifactId>
+    <artifactId>cis2232_travel_budget_planner_a3</artifactId>
     <version>1.0-SNAPSHOT</version>
 
     <properties>

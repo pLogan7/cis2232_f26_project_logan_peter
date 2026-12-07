@@ -1,272 +1,197 @@
 package ca.hccis.travelBudgetPlanner.dao;
 
 import ca.hccis.travelBudgetPlanner.model.Trip;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Data Access Object for Trip entity using raw JDBC.
- * Handles CRUD operations for the Trip table.
+ * Data Access Object for the Trip table using raw JDBC (Sprint 2). Sprint 3 replaces this with Spring Data JPA.
  *
  * @author Peter Logan
- * @since 2026-10-04
+ * @since 2026-11-05
  */
 @Repository
 public class TripDAO {
 
-    @Autowired
-    private DataSource dataSource;
+    private static final String COLUMNS =
+            "travelId, destinationName, numberOfTravelers, numberOfDays, flightCost, hotelCostPerNight, "
+            + "foodCostPerDay, transportationCost, activitiesCost, travelInsurance, otherExpenses, totalCost";
+
+    private final DataSource dataSource;
+
+    public TripDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
 
     /**
-     * Retrieves all trips from the database.
+     * Retrieves all trips.
      *
-     * @return list of all Trip objects
+     * @return all trips ordered by id
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
     public List<Trip> findAll() {
         List<Trip> trips = new ArrayList<>();
-        String sql = "SELECT * FROM Trip ORDER BY id ASC";
-
+        String sql = "SELECT id, " + COLUMNS + " FROM Trip ORDER BY id ASC";
         try (Connection conn = dataSource.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                trips.add(mapResultSetToTrip(rs));
+                trips.add(map(rs));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error retrieving all trips", e);
+            throw new IllegalStateException("Error retrieving all trips", e);
         }
-
         return trips;
     }
 
     /**
-     * Retrieves a single trip by its ID.
+     * Retrieves one trip by its database id.
      *
-     * @param id the primary key of the trip
-     * @return the Trip object, or null if not found
+     * @param id the primary key
+     * @return the trip, or empty if not found
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
-    public Trip findById(Integer id) {
-        String sql = "SELECT * FROM Trip WHERE id = ?";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setInt(1, id);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    return mapResultSetToTrip(rs);
-                }
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error retrieving trip by ID: " + id, e);
-        }
-
-        return null;
+    public Optional<Trip> findById(Integer id) {
+        return findOne("SELECT id, " + COLUMNS + " FROM Trip WHERE id = ?", id);
     }
 
     /**
-     * Checks if a travel ID already exists in the database.
+     * Retrieves one trip by its travel id (used for the duplicate check).
      *
-     * @param travelId the travel ID to check
-     * @return true if the travel ID exists, false otherwise
+     * @param travelId the travel id 10000-99999
+     * @return the trip, or empty if not found
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
-    public boolean existsByTravelId(Integer travelId) {
-        String sql = "SELECT COUNT(*) FROM Trip WHERE travelId = ?";
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setInt(1, travelId);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt(1) > 0;
-                }
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error checking travel ID existence", e);
-        }
-
-        return false;
+    public Optional<Trip> findByTravelId(Integer travelId) {
+        return findOne("SELECT id, " + COLUMNS + " FROM Trip WHERE travelId = ?", travelId);
     }
 
     /**
-     * Inserts a new trip into the database.
+     * Inserts a new trip and puts the generated id into the trip.
      *
-     * @param trip the Trip object to insert
-     * @return true if the insert was successful
+     * @param trip the trip to add
+     * @return the same trip with its id filled in
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
-    public boolean save(Trip trip) {
-        String sql = "INSERT INTO Trip (travelId, destinationId, destinationName, numberOfTravelers, " +
-                "numberOfDays, flightCost, hotelCostPerNight, foodCostPerDay, transportationCost, " +
-                "activitiesCost, travelInsurance, otherExpenses, totalCost) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
+    public Trip insert(Trip trip) {
+        String sql = "INSERT INTO Trip (" + COLUMNS + ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?)";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
-            pstmt.setInt(1, trip.getTravelId());
-            pstmt.setInt(2, trip.getDestinationId());
-            pstmt.setString(3, trip.getDestinationName());
-            pstmt.setInt(4, trip.getNumberOfTravelers());
-            pstmt.setInt(5, trip.getNumberOfDays());
-            pstmt.setDouble(6, trip.getFlightCost());
-            pstmt.setDouble(7, trip.getHotelCostPerNight());
-            pstmt.setDouble(8, trip.getFoodCostPerDay());
-            pstmt.setDouble(9, trip.getTransportationCost());
-            pstmt.setDouble(10, trip.getActivitiesCost());
-            pstmt.setBoolean(11, trip.getTravelInsurance());
-            pstmt.setDouble(12, trip.getOtherExpenses());
-            pstmt.setDouble(13, trip.getTotalCost());
-
-            int rowsAffected = pstmt.executeUpdate();
-
-            if (rowsAffected > 0) {
-                try (ResultSet generatedKeys = pstmt.getGeneratedKeys()) {
-                    if (generatedKeys.next()) {
-                        trip.setId(generatedKeys.getInt(1));
-                    }
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            bind(ps, trip);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    trip.setId(keys.getInt(1));
                 }
-                return true;
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error saving trip", e);
+            throw new IllegalStateException("Error inserting trip", e);
         }
-
-        return false;
+        return trip;
     }
 
     /**
-     * Updates an existing trip in the database.
+     * Updates an existing trip (matched by id).
      *
-     * @param trip the Trip object with updated values
-     * @return true if the update was successful
+     * @param trip the trip with its id set
+     * @return true if a row was updated
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
     public boolean update(Trip trip) {
-        String sql = "UPDATE Trip SET travelId = ?, destinationId = ?, destinationName = ?, " +
-                "numberOfTravelers = ?, numberOfDays = ?, flightCost = ?, hotelCostPerNight = ?, " +
-                "foodCostPerDay = ?, transportationCost = ?, activitiesCost = ?, " +
-                "travelInsurance = ?, otherExpenses = ?, totalCost = ? WHERE id = ?";
-
+        String sql = "UPDATE Trip SET travelId=?, destinationName=?, numberOfTravelers=?, numberOfDays=?, "
+                + "flightCost=?, hotelCostPerNight=?, foodCostPerDay=?, transportationCost=?, activitiesCost=?, "
+                + "travelInsurance=?, otherExpenses=?, totalCost=? WHERE id=?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setInt(1, trip.getTravelId());
-            pstmt.setInt(2, trip.getDestinationId());
-            pstmt.setString(3, trip.getDestinationName());
-            pstmt.setInt(4, trip.getNumberOfTravelers());
-            pstmt.setInt(5, trip.getNumberOfDays());
-            pstmt.setDouble(6, trip.getFlightCost());
-            pstmt.setDouble(7, trip.getHotelCostPerNight());
-            pstmt.setDouble(8, trip.getFoodCostPerDay());
-            pstmt.setDouble(9, trip.getTransportationCost());
-            pstmt.setDouble(10, trip.getActivitiesCost());
-            pstmt.setBoolean(11, trip.getTravelInsurance());
-            pstmt.setDouble(12, trip.getOtherExpenses());
-            pstmt.setDouble(13, trip.getTotalCost());
-            pstmt.setInt(14, trip.getId());
-
-            return pstmt.executeUpdate() > 0;
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            bind(ps, trip);
+            ps.setInt(13, trip.getId());
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new RuntimeException("Error updating trip", e);
+            throw new IllegalStateException("Error updating trip " + trip.getId(), e);
         }
     }
 
     /**
-     * Deletes a trip from the database by its ID.
+     * Deletes a trip.
      *
-     * @param id the primary key of the trip to delete
-     * @return true if the delete was successful
+     * @param id the primary key
+     * @return true if a row was deleted
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
-    public boolean delete(Integer id) {
-        String sql = "DELETE FROM Trip WHERE id = ?";
-
+    public boolean deleteById(Integer id) {
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setInt(1, id);
-            return pstmt.executeUpdate() > 0;
+             PreparedStatement ps = conn.prepareStatement("DELETE FROM Trip WHERE id = ?")) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new RuntimeException("Error deleting trip with ID: " + id, e);
+            throw new IllegalStateException("Error deleting trip " + id, e);
         }
     }
 
-    /**
-     * Retrieves all distinct destination names from the database.
-     *
-     * @return list of distinct destination names
-     *
-     * @author Peter Logan
-     * @since 2026-10-04
-     */
-    public List<String> findDistinctDestinations() {
-        List<String> destinations = new ArrayList<>();
-        String sql = "SELECT DISTINCT destinationName FROM Trip ORDER BY destinationName ASC";
-
+    private Optional<Trip> findOne(String sql, Integer param) {
         try (Connection conn = dataSource.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-
-            while (rs.next()) {
-                destinations.add(rs.getString("destinationName"));
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, param);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error retrieving distinct destinations", e);
+            throw new IllegalStateException("Error retrieving trip", e);
         }
-
-        return destinations;
     }
 
-    /**
-     * Maps a ResultSet row to a Trip object.
-     *
-     * @param rs the ResultSet positioned at a valid row
-     * @return a Trip object populated with the row data
-     *
-     * @author Peter Logan
-     * @since 2026-10-04
-     */
-    private Trip mapResultSetToTrip(ResultSet rs) throws SQLException {
-        Trip trip = new Trip();
-        trip.setId(rs.getInt("id"));
-        trip.setTravelId(rs.getInt("travelId"));
-        trip.setDestinationId(rs.getInt("destinationId"));
-        trip.setDestinationName(rs.getString("destinationName"));
-        trip.setNumberOfTravelers(rs.getInt("numberOfTravelers"));
-        trip.setNumberOfDays(rs.getInt("numberOfDays"));
-        trip.setFlightCost(rs.getDouble("flightCost"));
-        trip.setHotelCostPerNight(rs.getDouble("hotelCostPerNight"));
-        trip.setFoodCostPerDay(rs.getDouble("foodCostPerDay"));
-        trip.setTransportationCost(rs.getDouble("transportationCost"));
-        trip.setActivitiesCost(rs.getDouble("activitiesCost"));
-        trip.setTravelInsurance(rs.getBoolean("travelInsurance"));
-        trip.setOtherExpenses(rs.getDouble("otherExpenses"));
-        trip.setTotalCost(rs.getDouble("totalCost"));
-        return trip;
+    /** Fills parameters 1-12 (the same order as COLUMNS). */
+    private void bind(PreparedStatement ps, Trip t) throws SQLException {
+        ps.setInt(1, t.getTravelId());
+        ps.setString(2, t.getDestinationName());
+        ps.setInt(3, t.getNumberOfTravelers());
+        ps.setInt(4, t.getNumberOfDays());
+        ps.setDouble(5, t.getFlightCost());
+        ps.setDouble(6, t.getHotelCostPerNight());
+        ps.setDouble(7, t.getFoodCostPerDay());
+        ps.setDouble(8, t.getTransportationCost());
+        ps.setDouble(9, t.getActivitiesCost());
+        ps.setDouble(10, t.getTravelInsurance());
+        ps.setDouble(11, t.getOtherExpenses());
+        ps.setDouble(12, t.getTotalCost());
+    }
+
+    private Trip map(ResultSet rs) throws SQLException {
+        Trip t = new Trip();
+        t.setId(rs.getInt("id"));
+        t.setTravelId(rs.getInt("travelId"));
+        t.setDestinationName(rs.getString("destinationName"));
+        t.setNumberOfTravelers(rs.getInt("numberOfTravelers"));
+        t.setNumberOfDays(rs.getInt("numberOfDays"));
+        t.setFlightCost(rs.getDouble("flightCost"));
+        t.setHotelCostPerNight(rs.getDouble("hotelCostPerNight"));
+        t.setFoodCostPerDay(rs.getDouble("foodCostPerDay"));
+        t.setTransportationCost(rs.getDouble("transportationCost"));
+        t.setActivitiesCost(rs.getDouble("activitiesCost"));
+        t.setTravelInsurance(rs.getDouble("travelInsurance"));
+        t.setOtherExpenses(rs.getDouble("otherExpenses"));
+        t.setTotalCost(rs.getDouble("totalCost"));
+        return t;
     }
 }

@@ -1,0 +1,45 @@
+# GraphQL schema for the Travel Budget Planner (Sprint 4).
+# Try it in the browser at http://localhost:8080/graphql-console (or /graphiql)
+
+type Trip {
+    id: Int
+    travelId: Int
+    destinationName: String
+    numberOfTravelers: Int
+    numberOfDays: Int
+    flightCost: Float
+    hotelCostPerNight: Float
+    foodCostPerDay: Float
+    transportationCost: Float
+    activitiesCost: Float
+    travelInsurance: Float
+    otherExpenses: Float
+    totalCost: Float
+}
+
+# totalCost is NOT part of the input: the server calculates it.
+input TripInput {
+    travelId: Int!
+    destinationName: String!
+    numberOfTravelers: Int!
+    numberOfDays: Int!
+    flightCost: Float!
+    hotelCostPerNight: Float!
+    foodCostPerDay: Float!
+    transportationCost: Float!
+    activitiesCost: Float!
+    travelInsurance: Float!
+    otherExpenses: Float!
+}
+
+type Query {
+    trips: [Trip!]!
+    tripById(id: Int!): Trip
+    tripsByDestination(name: String!): [Trip!]!
+}
+
+type Mutation {
+    createTrip(input: TripInput!): Trip!
+    updateTrip(id: Int!, input: TripInput!): Trip!
+    deleteTrip(id: Int!): Boolean!
+}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Trip Analytics')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main>
+    <link rel="stylesheet" th:href="@{/css/analytics.css}"/>
+
+    <div class="card">
+        <h2>Trip Analytics</h2>
+        <p>Charts built from the trips saved in the database. They change when trips are added, edited or deleted.</p>
+    </div>
+
+    <div class="alert-warning" th:if="${error}" th:text="${error}">The trips could not be read.</div>
+
+    <div class="card" th:if="${report != null and report.empty}">
+        <p>There are no trips yet, so there is nothing to chart.
+           <a th:href="@{/trips}">Add a trip</a> or run <code>createDatabase.sql</code> to load the sample trips.</p>
+    </div>
+
+    <div th:if="${report != null and !report.empty}">
+        <div class="stat-grid">
+            <div class="stat"><div class="label">Trips</div><div class="value" th:text="${report.totalTrips}">0</div></div>
+            <div class="stat"><div class="label">Destinations</div><div class="value" th:text="${report.destinationCount}">0</div></div>
+            <div class="stat"><div class="label">Travelers</div><div class="value" th:text="${report.totalTravelers}">0</div></div>
+            <div class="stat"><div class="label">Total budget</div><div class="value" th:text="${report.totalBudgetText}">$0.00</div></div>
+            <div class="stat"><div class="label">Average per person</div><div class="value" th:text="${report.averagePerPersonText}">$0.00</div></div>
+            <div class="stat"><div class="label">Most expensive per person</div><div class="value small" th:text="${report.topDestinationText}">-</div></div>
+        </div>
+
+        <div th:replace="~{fragments/charts :: bar(${report.averagePerPersonChart})}"></div>
+        <div th:replace="~{fragments/charts :: bar(${report.averagePerPersonPerDayChart})}"></div>
+        <div th:replace="~{fragments/charts :: bar(${report.totalBudgetChart})}"></div>
+        <div class="chart-row">
+            <div th:replace="~{fragments/charts :: pie(${report.categoryChart})}"></div>
+            <div th:replace="~{fragments/charts :: pie(${report.groupSizeChart})}"></div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

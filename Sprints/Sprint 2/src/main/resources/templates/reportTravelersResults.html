@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Travelers Report')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main>
+    <div class="card">
+        <h2>Filter by Travelers Results</h2>
+        <p><strong>Number of Travelers:</strong>
+            <span th:text="${numberOfTravelers != null} ? ${numberOfTravelers} : 'Any'">Any</span></p>
+        <div th:replace="~{fragments/layout :: reportSummary}"></div>
+        <div th:replace="~{fragments/layout :: reportTable(${reportData})}"></div>
+        <p th:replace="~{fragments/layout :: reportFileNote}"></p>
+        <div class="mt-2">
+            <a th:href="@{/report/travelers}" class="btn btn-primary">New Report</a>
+            <a th:href="@{/report/all}" class="btn btn-secondary">View All Trips</a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

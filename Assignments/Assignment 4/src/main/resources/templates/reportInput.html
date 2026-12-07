@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Filter by Destination')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main>
+    <div class="card">
+        <h2>Trip Filter by Destination</h2>
+        <p>Select a destination to see a summary report of the trips to that location.</p>
+        <form th:action="@{/report}" method="post">
+            <div class="form-group">
+                <label for="destination">Destination:</label>
+                <select id="destination" name="destination" class="form-control">
+                    <option value="">-- All Destinations --</option>
+                    <option th:each="dest : ${destinations}" th:value="${dest}" th:text="${dest}">Paris</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Generate Report</button>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

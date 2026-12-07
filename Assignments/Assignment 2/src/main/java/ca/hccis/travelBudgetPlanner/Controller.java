@@ -2,7 +2,7 @@ package ca.hccis.travelBudgetPlanner;
 
 import ca.hccis.travelBudgetPlanner.bo.TripBO;
 import ca.hccis.travelBudgetPlanner.entity.Trip;
-import ca.hccis.travelBudgetPlanner.util.*;
+import ca.hccis.travelBudgetPlanner.util.CisUtility;
 
 /**
  * Controls the overall flow of the Travel Budget Planner application.
@@ -23,14 +23,9 @@ public class Controller {
     public static final String MESSAGE_EXIT = "Goodbye! Safe travels!";
     public static final String MESSAGE_SUCCESS = "Trip Cost Calculated Successfully";
 
-    /**
-     * Main entry point for the application.
-     *
-     * @param args Command line arguments (not used)
-     *
-     * @author Peter Logan
-     * @since 2026-10-04
-     */
+    /** The most recently planned trip (shown by menu option 2). */
+    private static Trip lastTrip = null;
+
     public static void main(String[] args) {
         int menuOption;
 
@@ -59,38 +54,40 @@ public class Controller {
         } while (menuOption != EXIT);
     }
 
-    /**
-     * Processes menu option 1: Plan a new trip and calculate total cost.
-     *
-     * @author Peter Logan
-     * @since 2026-10-04
-     */
+    /** Processes menu option 1: Plan a new trip and calculate its total cost. */
     public static void processOption1() {
         Trip trip = new Trip();
 
         System.out.println("\n--- Plan a New Trip ---");
         trip.getInformation();
 
-        // Calculate total cost using the business object
-        double totalCost = TripBO.calculateTripCost(trip);
-        trip.setTotalCost(totalCost);
+        trip.setTotalCost(TripBO.calculateTripCost(trip));
+        lastTrip = trip;
 
         System.out.println("\n" + MESSAGE_SUCCESS);
+        displayTrip(trip);
+    }
+
+    /** Processes menu option 2: View the cost breakdown of the most recently planned trip. */
+    public static void processOption2() {
+        System.out.println("\n--- View Trip Details ---");
+        if (lastTrip == null) {
+            System.out.println("No trip has been planned yet. Choose option 1 first.");
+            return;
+        }
+        displayTrip(lastTrip);
+    }
+
+    private static void displayTrip(Trip trip) {
         System.out.println("Destination: " + trip.getDestination());
         System.out.println("Travelers: " + trip.getNumberOfTravelers());
         System.out.println("Days: " + trip.getNumberOfDays());
-        System.out.println("Total Estimated Cost: " + CisUtility.toCurrency(totalCost));
-        System.out.println("Cost Per Person: " + CisUtility.toCurrency(totalCost / trip.getNumberOfTravelers()));
-    }
-
-    /**
-     * Processes menu option 2: View trip details for a pre-entered trip.
-     *
-     * @author Peter Logan
-     * @since 2026-10-04
-     */
-    public static void processOption2() {
-        System.out.println("\n--- View Trip Details ---");
-        System.out.println("Feature coming soon.");
+        System.out.println("Cost per traveler (flight, hotel, food, activities, insurance): "
+                + CisUtility.toCurrency(TripBO.calculatePerPersonCost(trip)));
+        System.out.println("Group costs (transportation + other): "
+                + CisUtility.toCurrency(trip.getTransportationCost() + trip.getOtherExpenses()));
+        System.out.println("Total Estimated Cost: " + CisUtility.toCurrency(trip.getTotalCost()));
+        System.out.println("Cost Per Person (total / travelers): "
+                + CisUtility.toCurrency(TripBO.calculateCostPerTraveler(trip)));
     }
 }

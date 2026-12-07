@@ -1,26 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Travel Budget Planner</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
 <body>
-
-<header>
-    <h1>Travel Budget Planner</h1>
-    <p>Plan your trip and estimate costs with ease</p>
-</header>
-
-<nav>
-    <ul>
-        <li><a th:href="@{/}">Home</a></li>
-        <li><a th:href="@{/trips}">Trips</a></li>
-        <li><a th:href="@{/report/all}">View All Trips</a></li>
-        <li><a th:href="@{/report}">Summary Report</a></li>
-    </ul>
-</nav>
+<header th:replace="~{fragments/layout :: header}"></header>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
 
 <main>
     <div class="card">
@@ -32,32 +15,29 @@
         </p>
         <p class="mt-1">
             This application puts all these expenses in one place and helps you see the estimated
-            total cost before booking anything. You can also view the estimated cost for each traveler,
-            making it easier to know how much money each person should save or spend.
+            total cost before booking anything.
         </p>
     </div>
 
     <div class="card">
         <h2>Features</h2>
         <ul>
-            <li>Add, edit, and delete trip plans</li>
-            <li>Calculate total trip costs automatically</li>
-            <li>View cost per person estimates</li>
-            <li>Generate filtered reports and export to file</li>
-            <li>View all trips at a glance</li>
+            <li>Add, edit and delete trips (JDBC)</li>
+            <li>Total cost and cost per person calculated automatically</li>
+            <li>Reports: all trips, filter by destination, filter by travelers</li>
+            <li>Every report is also written to a file</li>
+            <li>Input validation with helpful error messages</li>
         </ul>
     </div>
 
     <div class="card">
         <h2>Quick Start</h2>
-        <p>Get started by adding your first trip:</p>
+        <p>Add a new trip or view the existing trips:</p>
         <a th:href="@{/trips/add}" class="btn btn-primary mt-1">Add New Trip</a>
+        <a th:href="@{/trips}" class="btn btn-secondary mt-1">View Trips</a>
     </div>
 </main>
 
-<footer>
-    <p>Travel Budget Planner &copy; 2026 - CIS2232 Project</p>
-</footer>
-
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

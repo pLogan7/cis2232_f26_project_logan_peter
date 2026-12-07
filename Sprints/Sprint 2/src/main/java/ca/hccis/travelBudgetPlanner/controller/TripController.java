@@ -3,157 +3,172 @@ package ca.hccis.travelBudgetPlanner.controller;
 import ca.hccis.travelBudgetPlanner.bo.TripBO;
 import ca.hccis.travelBudgetPlanner.dao.TripDAO;
 import ca.hccis.travelBudgetPlanner.model.Trip;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Controller for Trip CRUD operations (Create, Read, Update, Delete).
- * Uses JDBC DAO for database access.
+ * Controller for the Trip CRUD operations (list, add, edit, delete).
+ * Uses the JDBC TripDAO for the database and TripBO.validate for the input.
+ * Delete is a POST (never a GET link) so a browser, a crawler or a prefetch can not delete data by accident.
  *
  * @author Peter Logan
- * @since 2026-10-04
+ * @since 2026-11-05
  */
 @Controller
 @RequestMapping("/trips")
 public class TripController {
 
-    @Autowired
-    private TripDAO tripDAO;
+    private final TripDAO tripDAO;
+
+    public TripController(TripDAO tripDAO) {
+        this.tripDAO = tripDAO;
+    }
 
     /**
-     * Displays the list of all trips.
+     * Shows the list of all trips.
      *
-     * @param model Spring Model to pass data to the view
-     * @return the name of the trips list view
+     * @param model Spring model passed to the view
+     * @return the list view name
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
     @GetMapping
     public String listTrips(Model model) {
-        List<Trip> trips = tripDAO.findAll();
-        model.addAttribute("trips", trips);
+        model.addAttribute("trips", tripDAO.findAll());
         return "trips/list";
     }
 
     /**
-     * Displays the add trip form.
+     * Shows the empty add form.
      *
-     * @param model Spring Model to pass data to the view
-     * @return the name of the add trip view
+     * @param model Spring model passed to the view
+     * @return the form view name
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
     @GetMapping("/add")
     public String showAddForm(Model model) {
         model.addAttribute("trip", new Trip());
+        model.addAttribute("isEdit", false);
         return "trips/tripForm";
     }
 
     /**
-     * Processes the add trip form submission.
-     * Validates input, calculates total cost, and saves to database.
+     * Processes the add form: validates, calculates the total cost with TripBO and saves.
      *
-     * @param trip  the Trip object bound from form fields
-     * @param model Spring Model to pass data to the view
-     * @return the name of the view to display (redirect on success, form on error)
+     * @param trip the trip bound from the form
+     * @param result binding / validation errors
+     * @param model Spring model passed to the view
+     * @param redirect used to pass a message to the list page
+     * @return redirect to the list on success, otherwise the form again with the errors
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
     @PostMapping("/add")
-    public String addTrip(@ModelAttribute("trip") Trip trip, Model model) {
-        // Check for duplicate travel ID
-        if (tripDAO.existsByTravelId(trip.getTravelId())) {
-            model.addAttribute("duplicateTravelId", true);
+    public String addTrip(@ModelAttribute("trip") Trip trip, BindingResult result, Model model, RedirectAttributes redirect) {
+        List<String> errors = TripBO.validate(trip);
+        if (result.hasErrors() || !errors.isEmpty()) {
+            model.addAttribute("errors", errors);
+            model.addAttribute("isEdit", false);
             return "trips/tripForm";
         }
-
-        // Calculate total cost using TripBO
-        double totalCost = TripBO.calculateTripCost(trip);
-        trip.setTotalCost(totalCost);
-
-        // Save to database
-        tripDAO.save(trip);
-
+        if (tripDAO.findByTravelId(trip.getTravelId()).isPresent()) {
+            model.addAttribute("errors", List.of("A trip with this Travel ID already exists"));
+            model.addAttribute("isEdit", false);
+            return "trips/tripForm";
+        }
+        trip.setTotalCost(TripBO.calculateTripCost(trip));
+        tripDAO.insert(trip);
+        redirect.addFlashAttribute("message", "Trip " + trip.getTravelId() + " was added.");
         return "redirect:/trips";
     }
 
     /**
-     * Displays the edit trip form pre-populated with existing data.
+     * Shows the edit form filled with the trip's current data.
      *
-     * @param id    the ID of the trip to edit
-     * @param model Spring Model to pass data to the view
-     * @return the name of the edit trip view, or redirect if not found
+     * @param id database id of the trip
+     * @param model Spring model passed to the view
+     * @param redirect used to pass a message to the list page
+     * @return the form view name, or a redirect to the list if the trip no longer exists
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
     @GetMapping("/edit/{id}")
-    public String showEditForm(@PathVariable Integer id, Model model) {
-        Trip trip = tripDAO.findById(id);
-        if (trip == null) {
+    public String showEditForm(@PathVariable Integer id, Model model, RedirectAttributes redirect) {
+        Optional<Trip> trip = tripDAO.findById(id);
+        if (trip.isEmpty()) {
+            redirect.addFlashAttribute("error", "That trip no longer exists.");
             return "redirect:/trips";
         }
-        model.addAttribute("trip", trip);
+        model.addAttribute("trip", trip.get());
         model.addAttribute("isEdit", true);
         return "trips/tripForm";
     }
 
     /**
-     * Processes the edit trip form submission.
-     * Validates input, recalculates total cost, and updates in database.
+     * Processes the edit form: validates, recalculates the total cost and saves.
      *
-     * @param trip  the Trip object bound from form fields
-     * @param model Spring Model to pass data to the view
-     * @return the name of the view to display (redirect on success, form on error)
+     * @param trip the trip bound from the form (the hidden id field identifies the row)
+     * @param result binding / validation errors
+     * @param model Spring model passed to the view
+     * @param redirect used to pass a message to the list page
+     * @return redirect to the list on success, otherwise the form again with the errors
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
     @PostMapping("/edit")
-    public String updateTrip(@ModelAttribute("trip") Trip trip, Model model) {
-        // Check if trip exists
-        Trip existingTrip = tripDAO.findById(trip.getId());
-        if (existingTrip == null) {
-            return "redirect:/trips";
-        }
-
-        // Check for duplicate travel ID (if changed)
-        if (!existingTrip.getTravelId().equals(trip.getTravelId())
-                && tripDAO.existsByTravelId(trip.getTravelId())) {
-            model.addAttribute("duplicateTravelId", true);
+    public String updateTrip(@ModelAttribute("trip") Trip trip, BindingResult result, Model model, RedirectAttributes redirect) {
+        List<String> errors = TripBO.validate(trip);
+        if (result.hasErrors() || !errors.isEmpty()) {
+            model.addAttribute("errors", errors);
             model.addAttribute("isEdit", true);
             return "trips/tripForm";
         }
-
-        // Calculate total cost using TripBO
-        double totalCost = TripBO.calculateTripCost(trip);
-        trip.setTotalCost(totalCost);
-
-        // Update in database
+        if (trip.getId() == null || tripDAO.findById(trip.getId()).isEmpty()) {
+            redirect.addFlashAttribute("error", "That trip no longer exists.");
+            return "redirect:/trips";
+        }
+        if (tripDAO.findByTravelId(trip.getTravelId())
+                .filter(other -> !other.getId().equals(trip.getId())).isPresent()) {
+            model.addAttribute("errors", List.of("Another trip already uses this Travel ID"));
+            model.addAttribute("isEdit", true);
+            return "trips/tripForm";
+        }
+        trip.setTotalCost(TripBO.calculateTripCost(trip));
         tripDAO.update(trip);
-
+        redirect.addFlashAttribute("message", "Trip " + trip.getTravelId() + " was updated.");
         return "redirect:/trips";
     }
 
     /**
-     * Deletes a trip by its ID.
+     * Deletes a trip. POST only.
      *
-     * @param id the ID of the trip to delete
-     * @return redirect to the trips list
+     * @param id database id of the trip
+     * @param redirect used to pass a message to the list page
+     * @return redirect to the list
      *
      * @author Peter Logan
-     * @since 2026-10-04
+     * @since 2026-11-05
      */
-    @GetMapping("/delete/{id}")
-    public String deleteTrip(@PathVariable Integer id) {
-        tripDAO.delete(id);
+    @PostMapping("/delete/{id}")
+    public String deleteTrip(@PathVariable Integer id, RedirectAttributes redirect) {
+        if (tripDAO.findById(id).isPresent()) {
+            tripDAO.deleteById(id);
+            redirect.addFlashAttribute("message", "Trip deleted.");
+        } else {
+            redirect.addFlashAttribute("error", "That trip no longer exists.");
+        }
         return "redirect:/trips";
     }
 }
